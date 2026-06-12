@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Clientes</title>
+    <style>
+        li {
+            margin-bottom: 10px;
+        }
+        button {
+            margin-left: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Cadastro de Clientes</h1>
+
+    <input type="hidden" id="clienteId">
+    <input type="text" id="nome" placeholder="Nome">
+    <input type="text" id="email" placeholder="Email">
+    <input type="number" id="salario" placeholder="Salário" step="0.01">
+    <button onclick="salvarCliente()">Salvar</button>
+
+    <h2>Lista de Clientes</h2>
+    <ul id="lista"></ul>
+
+    <script>
+        const API = "http://localhost:8081/api/clientes";
+
+        function listarClientes() {
+            fetch(API)
+                .then(res => res.json())
+                .then(dados => {
+                    const lista = document.getElementById("lista");
+                    lista.innerHTML = "";
+                    dados.forEach(c => {
+                        const item = document.createElement("li");
+                        item.innerHTML = `
+                            ${c.nome}; ${c.email}; R$ ${c.salario}
+                            <button onclick="editarCliente(${c.id}, '${c.nome}', '${c.email}', '${c.salario}')">Editar</button>
+                            <button onclick="deletarCliente(${c.id})">Excluir</button>  
+                        `;
+                        lista.appendChild(item);
+                    });
+                });
+        }
+
+        function salvarCliente() {
+            const id = document.getElementById("clienteId").value;
+            const nome = document.getElementById("nome").value;
+            const email = document.getElementById("email").value;
+            const salario = document.getElementById("salario").value;
+
+            const metodo = id ? "PUT" : "POST";
+            const url = id ? `${API}/${id}` : API;
+
+            fetch(url, {
+                method: metodo,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, nome, email, salario })
+            })
+            .then(() => {
+                listarClientes();
+                limparFormulario();
+            });
+        }
+
+        function editarCliente(id, nome, email, salario) {
+            document.getElementById("clienteId").value = id;
+            document.getElementById("nome").value = nome;
+            document.getElementById("email").value = email;
+            document.getElementById("salario").value = salario;
+        }
+
+        function deletarCliente(id) {
+            if (confirm("Deseja realmente excluir este cliente?")) {
+                fetch(`${API}/${id}`, { method: "DELETE" })
+                    .then(() => listarClientes());
+            }
+        }
+
+        function limparFormulario() {
+            document.getElementById("clienteId").value = "";
+            document.getElementById("nome").value = "";
+            document.getElementById("email").value = "";
+            document.getElementById("salario").value = "";
+        }
+
+        listarClientes();
+    </script>
+</body>
+</html>
