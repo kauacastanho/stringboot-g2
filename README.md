@@ -96,6 +96,8 @@ no navegador.
 
 A página realiza requisições para a API utilizando JavaScript e Fetch API.
 
+<img width="616" height="436" alt="image" src="https://github.com/user-attachments/assets/e9b8e41c-6828-4b59-bfe4-f0430d681f1c" />
+
 ---
 
 # 🔧 Utilização via Thunder Client
