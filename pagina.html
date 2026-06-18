@@ -2,91 +2,276 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Clientes</title>
+    <title>Contas Bancárias</title>
+
     <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+
+        input {
+            margin: 5px;
+            padding: 5px;
+        }
+
+        button {
+            margin: 5px;
+            padding: 5px 10px;
+        }
+
         li {
             margin-bottom: 10px;
-        }
-        button {
-            margin-left: 5px;
         }
     </style>
 </head>
 <body>
-    <h1>Cadastro de Clientes</h1>
 
-    <input type="hidden" id="clienteId">
-    <input type="text" id="nome" placeholder="Nome">
-    <input type="text" id="email" placeholder="Email">
-    <input type="number" id="salario" placeholder="Salário" step="0.01">
-    <button onclick="salvarCliente()">Salvar</button>
+    <h1>Cadastro de Contas Bancárias</h1>
 
-    <h2>Lista de Clientes</h2>
+    <div>
+        <input type="text" id="numeroConta" placeholder="Número da Conta">
+
+        <input type="text" id="nomeTitular" placeholder="Nome do Titular">
+
+        <input type="number" id="saldo" placeholder="Saldo Inicial" step="0.01">
+
+        <label>
+            Ativa
+            <input type="checkbox" id="ativa" checked>
+        </label>
+
+        <button onclick="salvarConta()">
+            Criar Conta
+        </button>
+    </div>
+
+    <hr>
+
+    <h2>Lista de Contas</h2>
+
+    <button onclick="listarContas()">
+        Atualizar Lista
+    </button>
+
     <ul id="lista"></ul>
 
     <script>
-        const API = "http://localhost:8081/api/clientes";
 
-        function listarClientes() {
+        const API = "http://localhost:8081/contas";
+
+        function listarContas() {
+
             fetch(API)
-                .then(res => res.json())
-                .then(dados => {
+                .then(response => response.json())
+                .then(contas => {
+
                     const lista = document.getElementById("lista");
+
                     lista.innerHTML = "";
-                    dados.forEach(c => {
+
+                    contas.forEach(conta => {
+
                         const item = document.createElement("li");
+
                         item.innerHTML = `
-                            ${c.nome}; ${c.email}; R$ ${c.salario}
-                            <button onclick="editarCliente(${c.id}, '${c.nome}', '${c.email}', '${c.salario}')">Editar</button>
-                            <button onclick="deletarCliente(${c.id})">Excluir</button>  
+                            <strong>ID:</strong> ${conta.id}
+                            |
+                            <strong>Conta:</strong> ${conta.numeroConta}
+                            |
+                            <strong>Titular:</strong> ${conta.nomeTitular}
+                            |
+                            <strong>Saldo:</strong> R$ ${conta.saldo}
+                            |
+                            <strong>Ativa:</strong> ${conta.ativa}
                         `;
+
                         lista.appendChild(item);
                     });
-                });
+                })
+                .catch(error => {console.error(error); alert("Erro ao listar contas.");});
         }
 
-        function salvarCliente() {
-            const id = document.getElementById("clienteId").value;
-            const nome = document.getElementById("nome").value;
-            const email = document.getElementById("email").value;
-            const salario = document.getElementById("salario").value;
+        function salvarConta() {
 
-            const metodo = id ? "PUT" : "POST";
-            const url = id ? `${API}/${id}` : API;
+            const numeroConta = document.getElementById("numeroConta").value;
 
-            fetch(url, {
-                method: metodo,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id, nome, email, salario })
+            const nomeTitular = document.getElementById("nomeTitular").value;
+
+            const saldo = parseFloat(document.getElementById("saldo").value);
+
+            const ativa = document.getElementById("ativa").checked;
+
+            const conta = {
+                numeroConta: numeroConta,
+                nomeTitular: nomeTitular,
+                saldo: saldo,
+                ativa: ativa
+            };
+            
+
+            if (numeroConta)
+
+            fetch(API, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(conta)
+            })
+            .then(response => {
+
+                if (!response.ok) {
+                    throw new Error("Erro ao criar conta");
+                }
+
+                return response.json();
             })
             .then(() => {
-                listarClientes();
+
                 limparFormulario();
+
+                listarContas();
+
+                alert("Conta criada com sucesso!");
+            })
+            .catch(error => {
+
+                console.error(error);
+
+                alert("Erro ao criar conta.");
             });
         }
 
-        function editarCliente(id, nome, email, salario) {
-            document.getElementById("clienteId").value = id;
-            document.getElementById("nome").value = nome;
-            document.getElementById("email").value = email;
-            document.getElementById("salario").value = salario;
-        }
-
-        function deletarCliente(id) {
-            if (confirm("Deseja realmente excluir este cliente?")) {
-                fetch(`${API}/${id}`, { method: "DELETE" })
-                    .then(() => listarClientes());
-            }
-        }
-
         function limparFormulario() {
-            document.getElementById("clienteId").value = "";
-            document.getElementById("nome").value = "";
-            document.getElementById("email").value = "";
-            document.getElementById("salario").value = "";
+
+            document.getElementById("numeroConta").value = "";
+
+            document.getElementById("nomeTitular").value = "";
+
+            document.getElementById("saldo").value = "";
+
+            document.getElementById("ativa").checked = true;
         }
 
-        listarClientes();
+        listarContas();
+
+        function depositar() {
+
+            const id =
+                document.getElementById("operacaoId").value;
+
+            const valor =
+                parseFloat(
+                    document.getElementById("valorOperacao").value
+                );
+
+            fetch(`${API}/${id}/depositar`, {
+                method: "PUT",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    valor: valor
+                })
+            })
+            .then(response => response.text())
+            .then(mensagem => {
+
+                alert(mensagem);
+
+                listarContas();
+            })
+            .catch(error => {
+
+                console.error(error);
+
+                alert("Erro ao realizar depósito.");
+            });
+        }
+
+        function sacar() {
+
+            const id = document.getElementById("operacaoId").value;
+
+            const valor = parseFloat(document.getElementById("valorOperacao").value);
+
+            fetch(`${API}/${id}/sacar`, {
+                method: "PUT",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    valor: valor
+                })
+            })
+            .then(response => response.text())
+            .then(mensagem => {
+
+                alert(mensagem);
+
+                listarContas();
+            })
+            .catch(error => {console.error(error); alert("Erro ao realizar saque.");});
+        }
+    
+        function ativar() {
+            const id = document.getElementById("ativarId").value;
+
+            fetch(`${API}/${id}/status?ativa=true`, {
+                method: "PUT",                                                                                                                                              
+            })
+            .then(response => response.text())
+            .then(mensagem => {alert(mensagem); listarContas();})
+            .catch(error => {console.error(error); alert("Erro ao ativar a conta.");});
+        }
+
+        function desativar() {
+            const id = document.getElementById("exluirId").value;
+
+            fetch(`${API}/${id}/status?ativa=false`, {
+                method: "PUT",
+            })
+            .then(response => response.text())
+            .then(mensagem => {alert(mensagem); listarContas();})
+            .catch(error => {console.error(error); alert("Erro ao desativar a conta.");});
+        }
+
     </script>
+        
+        <hr>
+
+        <h2>Operações Bancárias</h2>
+
+        <input type="number" id="operacaoId" placeholder="ID da Conta">
+
+        <input type="number" id="valorOperacao" placeholder="Valor" step="0.01">
+
+        <button onclick="depositar()">
+            Depositar
+        </button>
+
+        <button onclick="sacar()">
+            Sacar
+        </button>
+
+        <hr>
+
+        <h2>Ativar / Desativar conta</h2>
+
+        <input type="number" id="ativarId" placeholder="ID da conta">
+        
+        <button onclick="ativar()">
+            Ativar
+        </button>
+
+        <button onclick="desativar()">
+            Desativar
+        </button>
 </body>
 </html>
